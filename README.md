@@ -3,9 +3,9 @@
 A machine learning web application that predicts whether sonar signals indicate a **Rock** or a **Mine** using a trained classification model.
 
 ![React](https://img.shields.io/badge/React-19-61dafb)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178c6)
-![FastAPI](https://img.shields.io/badge/FastAPI-Python_3.10+-green)
-![Vite](https://img.shields.io/badge/Vite-6.3-646cff)
+![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178c6)
+![FastAPI](https://img.shields.io/badge/FastAPI-Python_3.14-green)
+![Vite](https://img.shields.io/badge/Vite-8-646cff)
 ![License](https://img.shields.io/badge/License-GPL--3.0-blue)
 
 ## ✨ Features
@@ -25,7 +25,7 @@ A machine learning web application that predicts whether sonar signals indicate 
 
 ### Development
 
-Needs Node.js 20+ and Python 3.10+.
+Needs Node.js 26 (LTS) and Python 3.14.
 
 ```bash
 # Terminal 1: API on http://localhost:8000 (docs at /docs)
@@ -109,6 +109,16 @@ measured like the original ones: the same 60 frequency bands, scaled from 0 to 1
 ```bash
 cd backend && pip install -r requirements-dev.txt && pytest
 cd frontend && npm run lint && npm run build && npm audit
+```
+
+GitHub Actions runs these on every push and pull request, and also builds and starts the Docker containers.
+
+Python versions are pinned in `requirements*.txt`. To update them, edit the `.in` files if needed, then run
+from `backend/` (needs [uv](https://docs.astral.sh/uv/)):
+
+```bash
+uv pip compile --upgrade --universal --python-version 3.14 requirements.in -o requirements.txt
+uv pip compile --upgrade --universal --python-version 3.14 requirements-dev.in -o requirements-dev.txt
 ```
 
 ## 📊 Dataset

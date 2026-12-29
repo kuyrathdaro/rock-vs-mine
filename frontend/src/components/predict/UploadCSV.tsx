@@ -68,10 +68,10 @@ const UploadCSV: React.FC = () => {
           }}
         >
           <UploadFileIcon sx={{ fontSize: 44, color: "#7dd3fc" }} />
-          <Typography fontWeight={600} sx={{ wordBreak: "break-word" }}>
+          <Typography sx={{ fontWeight: 600, wordBreak: "break-word" }}>
             {file ? file.name : "Drop a CSV here, or click to choose one"}
           </Typography>
-          <Typography variant="body2" color="#bbdefb">
+          <Typography variant="body2" sx={{ color: "#bbdefb" }}>
             One reading per row, 60 columns. A header row and an R/M label in column 61 are optional.
           </Typography>
           <input

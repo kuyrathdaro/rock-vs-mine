@@ -1,5 +1,5 @@
 # 1. Use official Python image
-FROM python:3.12-slim
+FROM python:3.14-slim
 
 # 2. Set working directory
 WORKDIR /app

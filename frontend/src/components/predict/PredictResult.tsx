@@ -52,7 +52,7 @@ const PredictResult: React.FC<{ result: PredictionResult; actual?: string }> = (
         }}
       />
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography variant="h5" component="h2" fontWeight={800}>
+        <Typography variant="h5" component="h2" sx={{ fontWeight: 800 }}>
           {isMine ? "💥 KABOOM! It's a Mine!" : "All clear! It's a Rock."}
         </Typography>
         <Box sx={{ mt: 1.5, height: 8, borderRadius: 4, background: "rgba(255,255,255,0.18)", overflow: "hidden" }}>

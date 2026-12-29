@@ -1,16 +1,8 @@
 name: ml
 channels:
- - defaults
- - conda-forge
+  - conda-forge
 dependencies:
-  - python=3.10
-  - numpy
-  - scikit-learn
-  - pandas
-  - pytest
-  - httpx
+  - python=3.14
   - pip
   - pip:
-    - fastapi
-    - uvicorn
-    - python-multipart
+      - -r requirements-dev.txt

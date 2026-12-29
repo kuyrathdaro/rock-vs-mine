@@ -14,7 +14,6 @@ interface UseHistoryDbReturn {
     history: PredictionHistory[];
     loading: boolean;
     error: string | null;
-    loadHistory: () => Promise<void>;
     saveToHistory: (
         inputType: "manual" | "csv",
         inputData: string,
@@ -29,20 +28,6 @@ export function useHistoryDb(): UseHistoryDbReturn {
     const [history, setHistory] = useState<PredictionHistory[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-
-    const loadHistory = useCallback(async () => {
-        try {
-            setLoading(true);
-            setError(null);
-            await initDB();
-            const predictions = await getAllPredictions();
-            setHistory(predictions);
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "Failed to load history");
-        } finally {
-            setLoading(false);
-        }
-    }, []);
 
     const saveToHistory = useCallback(async (
         inputType: "manual" | "csv",
@@ -84,14 +69,17 @@ export function useHistoryDb(): UseHistoryDbReturn {
 
     // Auto-load on mount
     useEffect(() => {
-        loadHistory();
-    }, [loadHistory]);
+        initDB()
+            .then(getAllPredictions)
+            .then(setHistory)
+            .catch((err) => setError(err instanceof Error ? err.message : "Failed to load history"))
+            .finally(() => setLoading(false));
+    }, []);
 
     return {
         history,
         loading,
         error,
-        loadHistory,
         saveToHistory,
         removeFromHistory,
         clearHistory,
