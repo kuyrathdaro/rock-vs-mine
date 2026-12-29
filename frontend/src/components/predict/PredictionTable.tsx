@@ -113,7 +113,6 @@ const PredictionTable: React.FC<PredictionTableProps> = ({ data }) => {
                                         py: 2,
                                         px: 2,
                                         whiteSpace: "nowrap",
-                                        position: "relative",
                                         textShadow: "0 0 10px rgba(125, 211, 252, 0.5), 0 0 20px rgba(125, 211, 252, 0.3)",
                                         "&::before": headerIndex === 0 ? {} : {
                                             content: '""',
