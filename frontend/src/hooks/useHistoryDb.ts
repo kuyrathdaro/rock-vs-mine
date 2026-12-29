@@ -1,7 +1,7 @@
 // React hook for managing prediction history with IndexedDB
 
 import { useState, useEffect, useCallback } from "react";
-import type { PredictionHistory } from "../types";
+import type { PredictionHistory, PredictionResult } from "../types";
 import {
     initDB,
     savePrediction,
@@ -18,7 +18,7 @@ interface UseHistoryDbReturn {
     saveToHistory: (
         inputType: "manual" | "csv",
         inputData: string,
-        predictions: { features?: string; prediction: string }[],
+        predictions: PredictionResult[],
         fileName?: string
     ) => Promise<PredictionHistory | null>;
     removeFromHistory: (id: string) => Promise<void>;
@@ -47,7 +47,7 @@ export function useHistoryDb(): UseHistoryDbReturn {
     const saveToHistory = useCallback(async (
         inputType: "manual" | "csv",
         inputData: string,
-        predictions: { features?: string; prediction: string }[],
+        predictions: PredictionResult[],
         fileName?: string
     ): Promise<PredictionHistory | null> => {
         try {

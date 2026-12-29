@@ -1,14 +1,14 @@
 import React from "react";
-import darkMine from "../assets/mine-dark.svg";
-import rock from "../assets/rock.svg";
-import { NavLink } from "react-router"; // Use react-router-dom
+import darkMine from "../../assets/mine-dark.svg";
+import rock from "../../assets/rock.svg";
+import { NavLink } from "react-router";
 
 type FooterProps = {
   year: number;
 };
 
 const Footer: React.FC<FooterProps> = ({ year }) => (
-  <footer className="relative z-0 text-center p-0 mt-8">
+  <footer className="relative z-10 text-center p-0 mt-24">
     <div className="w-full flex flex-col items-center justify-end relative overflow-hidden">
       <NavLink
         to="/"

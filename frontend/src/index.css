@@ -58,3 +58,33 @@
     background: linear-gradient(180deg, #5a9bf5 0%, #2a6aba 100%);
     box-shadow: 0 0 8px rgba(90, 155, 245, 0.5);
 }
+/* Deep water colour behind the canvas, also seen when overscrolling */
+body {
+    background: #04122c;
+}
+
+.title-shimmer {
+    background: linear-gradient(100deg, #7dd3fc 20%, #ffffff 45%, #7dd3fc 60%, #38bdf8 80%);
+    background-size: 250% 100%;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 2px 14px rgba(56, 189, 248, 0.55));
+    animation: title-shimmer 7s linear infinite;
+}
+
+@keyframes title-shimmer {
+    from { background-position: 125% 0; }
+    to { background-position: -125% 0; }
+}
+
+@keyframes surface-in {
+    from { opacity: 0; transform: translateY(26px) scale(0.97); }
+    to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}

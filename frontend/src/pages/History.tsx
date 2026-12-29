@@ -490,7 +490,11 @@ const History: React.FC = () => {
                                                         </TableCell>
                                                         <TableCell>
                                                             <Chip
-                                                                label={displayValue}
+                                                                label={
+                                                                    pred.confidence
+                                                                        ? `${displayValue} ${Math.round(pred.confidence * 100)}%`
+                                                                        : displayValue
+                                                                }
                                                                 size="small"
                                                                 sx={{
                                                                     bgcolor: predIsMine

@@ -3,6 +3,15 @@
 export interface PredictionResult {
     features?: string;
     prediction: string;
+    confidence?: number; // 0.5 to 1; missing on history saved by older versions
+    actual?: string; // The label from the uploaded CSV, when it had one
+}
+
+export interface ModelInfo {
+    algorithm: string;
+    samples: number;
+    cv_accuracy: number;
+    cv_roc_auc: number;
 }
 
 export interface PredictionHistory {

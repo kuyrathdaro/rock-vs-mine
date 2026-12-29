@@ -11,6 +11,7 @@ import {
     Typography,
 } from "@mui/material";
 import PredictionChip from "./PredictionChip";
+import type { PredictionResult } from "../../types";
 import {
     useReactTable,
     getCoreRowModel,
@@ -18,16 +19,11 @@ import {
     flexRender,
 } from "@tanstack/react-table";
 
-interface PredictionRow {
-    features?: string;
-    prediction: string;
-}
-
 interface PredictionTableProps {
-    data: PredictionRow[];
+    data: PredictionResult[];
 }
 
-const columnHelper = createColumnHelper<PredictionRow>();
+const columnHelper = createColumnHelper<PredictionResult>();
 
 // Truncate features to show first N values
 const truncateFeatures = (features: string | undefined, maxValues: number = 5): string => {
@@ -37,7 +33,7 @@ const truncateFeatures = (features: string | undefined, maxValues: number = 5): 
     return values.slice(0, maxValues).join(", ") + ` ... (+${values.length - maxValues} more)`;
 };
 
-const columns = [
+const baseColumns = [
     columnHelper.display({
         id: "index",
         header: "#",
@@ -50,6 +46,19 @@ const columns = [
     columnHelper.accessor("prediction", {
         header: "Prediction",
         cell: (info) => info.getValue(),
+    }),
+    columnHelper.accessor("confidence", {
+        header: "Confidence",
+        cell: (info) => `${Math.round((info.getValue() ?? 0) * 100)}%`,
+    }),
+];
+const columnsWithActual = [
+    ...baseColumns,
+    columnHelper.accessor("actual", {
+        header: "Label in file",
+        cell: (info) =>
+            (info.getValue() === "M" ? "Mine" : "Rock") +
+            (info.getValue() === info.row.original.prediction ? " ✓" : " ✗"),
     }),
 ];
 
@@ -71,7 +80,7 @@ const PredictionTable: React.FC<PredictionTableProps> = ({ data }) => {
 
     const table = useReactTable({
         data: visibleData,
-        columns,
+        columns: data?.[0]?.actual ? columnsWithActual : baseColumns,
         getCoreRowModel: getCoreRowModel(),
     });
 
@@ -95,7 +104,8 @@ const PredictionTable: React.FC<PredictionTableProps> = ({ data }) => {
             ref={containerRef}
             onScroll={onScroll}
             sx={{
-                mt: 4,
+                mt: 3,
+                maxWidth: 900,
                 background: "linear-gradient(145deg, rgba(16, 40, 80, 0.95), rgba(10, 25, 50, 0.98))",
                 borderRadius: 2,
                 border: "1px solid rgba(144, 202, 249, 0.2)",

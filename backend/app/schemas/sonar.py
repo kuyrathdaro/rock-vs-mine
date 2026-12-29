@@ -1,25 +1,31 @@
+import math
+from typing import List
+
 from pydantic import BaseModel, field_validator
-from typing import List, Union
+
+from app.core.config import N_FEATURES
+
 
 class SonarInput(BaseModel):
-    data: Union[str, List[float]]
+    """60 sonar readings, as a list or a comma-separated string."""
 
-    @field_validator('data', mode='before')
+    data: List[float]
+
+    @field_validator("data", mode="before")
     @classmethod
-    def parse_and_validate(cls, v):
-        # Accept comma-separated string or list of floats
+    def split_string(cls, v):
         if isinstance(v, str):
             try:
-                values = [float(x) for x in v.split(",")]
-            except Exception:
-                raise ValueError("data string must be comma-separated floats")
-        elif isinstance(v, list):
-            values = v
-        else:
-            raise ValueError("data must be a comma-separated string or a list of floats")
-        if len(values) != 60:
-            raise ValueError("data must have exactly 60 values")
-        return values
+                return [float(x) for x in v.split(",")]
+            except ValueError:
+                raise ValueError("data string must be comma-separated numbers")
+        return v
 
-class SonarPrediction(BaseModel):
-    prediction: str  # 'R' for Rock, 'M' for Mine
+    @field_validator("data")
+    @classmethod
+    def check_values(cls, v):
+        if len(v) != N_FEATURES:
+            raise ValueError(f"data must have exactly {N_FEATURES} values")
+        if not all(math.isfinite(x) for x in v):
+            raise ValueError("data must not contain NaN or infinite values")
+        return v
