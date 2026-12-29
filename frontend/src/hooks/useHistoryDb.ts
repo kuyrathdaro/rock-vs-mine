@@ -1,7 +1,7 @@
 // React hook for managing prediction history with IndexedDB
 
 import { useState, useEffect, useCallback } from "react";
-import type { PredictionHistory } from "../types";
+import type { PredictionHistory, PredictionResult } from "../types";
 import {
     initDB,
     savePrediction,
@@ -14,11 +14,10 @@ interface UseHistoryDbReturn {
     history: PredictionHistory[];
     loading: boolean;
     error: string | null;
-    loadHistory: () => Promise<void>;
     saveToHistory: (
         inputType: "manual" | "csv",
         inputData: string,
-        predictions: { features?: string; prediction: string }[],
+        predictions: PredictionResult[],
         fileName?: string
     ) => Promise<PredictionHistory | null>;
     removeFromHistory: (id: string) => Promise<void>;
@@ -30,24 +29,10 @@ export function useHistoryDb(): UseHistoryDbReturn {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
-    const loadHistory = useCallback(async () => {
-        try {
-            setLoading(true);
-            setError(null);
-            await initDB();
-            const predictions = await getAllPredictions();
-            setHistory(predictions);
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "Failed to load history");
-        } finally {
-            setLoading(false);
-        }
-    }, []);
-
     const saveToHistory = useCallback(async (
         inputType: "manual" | "csv",
         inputData: string,
-        predictions: { features?: string; prediction: string }[],
+        predictions: PredictionResult[],
         fileName?: string
     ): Promise<PredictionHistory | null> => {
         try {
@@ -84,14 +69,17 @@ export function useHistoryDb(): UseHistoryDbReturn {
 
     // Auto-load on mount
     useEffect(() => {
-        loadHistory();
-    }, [loadHistory]);
+        initDB()
+            .then(getAllPredictions)
+            .then(setHistory)
+            .catch((err) => setError(err instanceof Error ? err.message : "Failed to load history"))
+            .finally(() => setLoading(false));
+    }, []);
 
     return {
         history,
         loading,
         error,
-        loadHistory,
         saveToHistory,
         removeFromHistory,
         clearHistory,

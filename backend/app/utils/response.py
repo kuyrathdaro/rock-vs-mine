@@ -8,3 +8,6 @@ def api_response(message: str, data=None, status_code: int = 200):
             "data": data
         }
     )
+
+def join_features(values) -> str:
+    return ",".join(str(float(x)) for x in values)

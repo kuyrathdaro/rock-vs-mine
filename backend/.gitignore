@@ -48,6 +48,7 @@ dmypy.json
 
 # Data files
 *.csv
+!data/sonar_data.csv
 *.tsv
 *.data
 *.dat

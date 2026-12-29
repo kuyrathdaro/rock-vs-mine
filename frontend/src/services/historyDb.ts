@@ -1,6 +1,6 @@
 // IndexedDB service for storing prediction history
 
-import type { PredictionHistory } from "../types";
+import type { PredictionHistory, PredictionResult } from "../types";
 
 const DB_NAME = "rock-vs-mine-history";
 const DB_VERSION = 1;
@@ -55,7 +55,7 @@ const generateId = (): string => {
 export const savePrediction = async (
     inputType: "manual" | "csv",
     inputData: string,
-    predictions: { features?: string; prediction: string }[],
+    predictions: PredictionResult[],
     fileName?: string
 ): Promise<PredictionHistory> => {
     const db = await initDB();

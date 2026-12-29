@@ -353,11 +353,13 @@ const History: React.FC = () => {
                 onClose={() => setDetailDialogOpen(false)}
                 maxWidth="md"
                 fullWidth
-                PaperProps={{
-                    sx: {
-                        background: "linear-gradient(145deg, #1e3a5f, #0d1f36)",
-                        border: "1px solid rgba(144, 202, 249, 0.3)",
-                        maxHeight: "80vh",
+                slotProps={{
+                    paper: {
+                        sx: {
+                            background: "linear-gradient(145deg, #1e3a5f, #0d1f36)",
+                            border: "1px solid rgba(144, 202, 249, 0.3)",
+                            maxHeight: "80vh",
+                        },
                     },
                 }}
             >
@@ -490,7 +492,11 @@ const History: React.FC = () => {
                                                         </TableCell>
                                                         <TableCell>
                                                             <Chip
-                                                                label={displayValue}
+                                                                label={
+                                                                    pred.confidence
+                                                                        ? `${displayValue} ${Math.round(pred.confidence * 100)}%`
+                                                                        : displayValue
+                                                                }
                                                                 size="small"
                                                                 sx={{
                                                                     bgcolor: predIsMine
@@ -520,10 +526,12 @@ const History: React.FC = () => {
             <Dialog
                 open={deleteDialogOpen}
                 onClose={() => setDeleteDialogOpen(false)}
-                PaperProps={{
-                    sx: {
-                        background: "linear-gradient(145deg, #1e3a5f, #0d1f36)",
-                        border: "1px solid rgba(144, 202, 249, 0.3)",
+                slotProps={{
+                    paper: {
+                        sx: {
+                            background: "linear-gradient(145deg, #1e3a5f, #0d1f36)",
+                            border: "1px solid rgba(144, 202, 249, 0.3)",
+                        },
                     },
                 }}
             >
@@ -547,10 +555,12 @@ const History: React.FC = () => {
             <Dialog
                 open={clearDialogOpen}
                 onClose={() => setClearDialogOpen(false)}
-                PaperProps={{
-                    sx: {
-                        background: "linear-gradient(145deg, #1e3a5f, #0d1f36)",
-                        border: "1px solid rgba(144, 202, 249, 0.3)",
+                slotProps={{
+                    paper: {
+                        sx: {
+                            background: "linear-gradient(145deg, #1e3a5f, #0d1f36)",
+                            border: "1px solid rgba(144, 202, 249, 0.3)",
+                        },
                     },
                 }}
             >
