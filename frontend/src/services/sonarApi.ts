@@ -1,4 +1,4 @@
-import type { ModelInfo, PredictionResult } from "../types";
+import type { ModelInfo, PredictionResult, Sample } from "../types";
 
 type ApiResponse<T> = { message: string; data: T };
 
@@ -34,6 +34,6 @@ export const uploadSonarCSV = (file: File) => {
   return request<PredictionResult[]>("/predict-csv", { method: "POST", body: formData });
 };
 
-export const fetchSample = (label: "R" | "M") => request<{ features: string; actual: string }>(`/sample?label=${label}`);
+export const fetchSample = (label: "R" | "M") => request<Sample>(`/sample?label=${label}`);
 
 export const fetchModelInfo = () => request<ModelInfo>("/model-info");

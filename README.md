@@ -108,7 +108,7 @@ measured like the original ones: the same 60 frequency bands, scaled from 0 to 1
 
 ```bash
 cd backend && pip install -r requirements-dev.txt && pytest
-cd frontend && npm run lint && npm run build && npm audit
+cd frontend && npm run lint && npm test && npm run build && npm audit
 ```
 
 GitHub Actions runs these on every push and pull request, and also builds and starts the Docker containers.

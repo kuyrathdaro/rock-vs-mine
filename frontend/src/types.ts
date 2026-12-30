@@ -7,6 +7,12 @@ export interface PredictionResult {
     actual?: string; // The label from the uploaded CSV, when it had one
 }
 
+// A real reading with its true answer, offered for trying the app
+export interface Sample {
+    features: string;
+    actual: string;
+}
+
 export interface ModelInfo {
     algorithm: string;
     samples: number;

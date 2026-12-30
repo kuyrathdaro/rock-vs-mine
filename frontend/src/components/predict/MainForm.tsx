@@ -6,9 +6,16 @@ import UploadCSV from "./UploadCSV";
 
 const MainForm: React.FC = () => {
     const [tabIndex, setTabIndex] = useState(0);
+    const [sample, setSample] = useState<"R" | "M">(); // chosen on the first tab, run on the second
 
     const handleTabChange = (_: React.SyntheticEvent, newValue: number) => {
         setTabIndex(newValue);
+        setSample(undefined);
+    };
+
+    const trySample = (label: "R" | "M") => {
+        setSample(label);
+        setTabIndex(1);
     };
 
     return (
@@ -28,10 +35,10 @@ const MainForm: React.FC = () => {
                 justifyContent: "center",
             }}>
                 {tabIndex === 0 && (
-                    <Instruction />
+                    <Instruction onTrySample={trySample} />
                 )}
                 {tabIndex === 1 && (
-                    <ManualInput />
+                    <ManualInput sample={sample} />
                 )}
                 {tabIndex === 2 && (
                     <UploadCSV />

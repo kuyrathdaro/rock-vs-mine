@@ -1,20 +1,31 @@
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useEffectEvent, useState } from "react";
 import { Alert, Box, Button, TextField } from "@mui/material";
 import { useHistoryDb } from "../../hooks/useHistoryDb";
 import { usePredictSonar } from "../../hooks/usePredictSonarData";
 import { BANDS, formatSignal, parseSignal } from "../../lib/signal";
 import { emitScene } from "../../scene/sceneEvents";
 import { fetchSample } from "../../services/sonarApi";
+import type { Sample } from "../../types";
 import { panelSx } from "../../theme";
 import PredictResult from "./PredictResult";
 import SignalEditor from "./SignalEditor";
 
-const ManualInput: React.FC = () => {
+type Props = {
+  /** Load and classify a sample of this kind straight away. */
+  sample?: "R" | "M";
+};
+
+const ManualInput: React.FC<Props> = ({ sample }) => {
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [actual, setActual] = useState<string>(); // true answer, known only for samples
   const { trigger, data, reset, isMutating } = usePredictSonar();
   const { saveToHistory } = useHistoryDb();
+
+  const showSampleError = useCallback(
+    (e: unknown) => setError(e instanceof Error ? e.message : "Could not load a sample."),
+    []
+  );
 
   const { values, error: inputError } = parseSignal(text);
   const outOfRange = values.some((v) => v < 0 || v > 1);
@@ -30,30 +41,44 @@ const ManualInput: React.FC = () => {
     }
   };
 
-  const loadSample = async (label: "R" | "M") => {
-    try {
-      const sample = await fetchSample(label);
-      changeText(formatSignal(sample.features.split(",").map(Number)));
-      setActual(sample.actual);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load a sample.");
-    }
+  const applySample = ({ features, actual }: Sample) => {
+    const loaded = features.split(",").map(Number);
+    changeText(formatSignal(loaded));
+    setActual(actual);
+    return loaded;
   };
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    if (inputError) {
-      setError(inputError);
-      return;
-    }
+  const loadSample = (label: "R" | "M") => fetchSample(label).then(applySample).catch(showSampleError);
+
+  const predict = async (input: number[]) => {
     try {
-      const result = await trigger(values);
-      await saveToHistory("manual", values.join(","), [result]);
+      const result = await trigger(input);
+      await saveToHistory("manual", input.join(","), [result]);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Prediction failed. Please try again.");
     }
   };
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(inputError);
+    if (!inputError) predict(values);
+  };
+
+  const runSample = useEffectEvent((loaded: Sample) => predict(applySample(loaded)));
+
+  useEffect(() => {
+    if (!sample) return;
+    let left = false; // the visitor may switch tabs before the sample arrives
+    fetchSample(sample)
+      .then((loaded) => {
+        if (!left) runSample(loaded);
+      })
+      .catch(showSampleError);
+    return () => {
+      left = true;
+    };
+  }, [sample, showSampleError]);
 
   let hint = "Separate values with commas, spaces or new lines.";
   if (text.trim()) hint = inputError ?? `${BANDS} of ${BANDS} values`;
