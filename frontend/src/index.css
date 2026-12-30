@@ -69,7 +69,7 @@ body {
     background-clip: text;
     color: transparent;
     filter: drop-shadow(0 2px 14px rgba(56, 189, 248, 0.55));
-    animation: title-shimmer 7s linear infinite;
+    animation: title-shimmer 5s ease-in-out 2; /* not endless: it repaints the whole title */
 }
 
 @keyframes title-shimmer {

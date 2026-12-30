@@ -6,28 +6,53 @@ export const TAU = Math.PI * 2;
 export const rand = (min: number, max: number) => min + Math.random() * (max - min);
 export const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
+const SPRITE_SCALE = 1.5;
+const sprites = new Map<string, HTMLCanvasElement>();
+
+/**
+ * Draws a picture once, then reuses it: copying an image is far cheaper than
+ * rebuilding gradients on every frame. The picture spans -w..w by -h..h.
+ */
+function stamp(c: Ctx, key: string, w: number, h: number, paint: (c: Ctx) => void) {
+  let image = sprites.get(key);
+  if (!image) {
+    image = document.createElement("canvas");
+    image.width = Math.ceil(w * 2 * SPRITE_SCALE);
+    image.height = Math.ceil(h * 2 * SPRITE_SCALE);
+    const ic = image.getContext("2d") as Ctx;
+    ic.scale(SPRITE_SCALE, SPRITE_SCALE);
+    ic.translate(w, h);
+    paint(ic);
+    sprites.set(key, image);
+  }
+  c.drawImage(image, -w, -h, w * 2, h * 2);
+}
+
+const GLOW = 48;
+
 /** Soft additive light. `rgb` is "r,g,b". */
 export function glow(c: Ctx, x: number, y: number, r: number, rgb: string, alpha: number) {
   if (alpha <= 0.01 || r <= 0) return;
-  const g = c.createRadialGradient(x, y, 0, x, y, r);
-  g.addColorStop(0, `rgba(${rgb},${alpha})`);
-  g.addColorStop(0.4, `rgba(${rgb},${alpha * 0.35})`);
-  g.addColorStop(1, `rgba(${rgb},0)`);
   c.save();
   c.globalCompositeOperation = "lighter";
-  c.fillStyle = g;
-  c.fillRect(x - r, y - r, r * 2, r * 2);
+  c.globalAlpha *= Math.min(1, alpha);
+  c.translate(x, y);
+  c.scale(r / GLOW, r / GLOW);
+  stamp(c, `glow ${rgb}`, GLOW, GLOW, (g) => {
+    const light = g.createRadialGradient(0, 0, 0, 0, 0, GLOW);
+    light.addColorStop(0, `rgba(${rgb},1)`);
+    light.addColorStop(0.4, `rgba(${rgb},0.35)`);
+    light.addColorStop(1, `rgba(${rgb},0)`);
+    g.fillStyle = light;
+    g.fillRect(-GLOW, -GLOW, GLOW * 2, GLOW * 2);
+  });
   c.restore();
 }
 
-/** Submarine facing right, about 210px long. `alarm` goes from 0 to 1. */
-export function drawSubmarine(c: Ctx, t: number, alarm: number) {
-  // Headlight
+function paintBeam(c: Ctx) {
   const beam = c.createLinearGradient(100, 0, 430, 0);
   beam.addColorStop(0, "rgba(190,240,255,0.34)");
   beam.addColorStop(1, "rgba(190,240,255,0)");
-  c.save();
-  c.globalCompositeOperation = "lighter";
   c.fillStyle = beam;
   c.beginPath();
   c.moveTo(98, 4);
@@ -35,19 +60,9 @@ export function drawSubmarine(c: Ctx, t: number, alarm: number) {
   c.lineTo(430, 100);
   c.lineTo(98, 14);
   c.fill();
-  c.restore();
+}
 
-  // Propeller: a disc seen edge-on, so spinning blades just change height
-  c.fillStyle = "#d6a645";
-  for (let i = 0; i < 3; i++) {
-    const h = Math.sin(t * 16 + (i * TAU) / 3) * 22;
-    c.beginPath();
-    c.ellipse(-109, h / 2, 3.5, Math.abs(h / 2) + 1, 0, 0, TAU);
-    c.fill();
-  }
-  c.fillStyle = "#64748b";
-  c.fillRect(-112, -4, 14, 8);
-
+function paintSubmarineBody(c: Ctx) {
   // Tail fins
   const fin = c.createLinearGradient(0, -34, 0, 34);
   fin.addColorStop(0, "#64809c");
@@ -118,6 +133,27 @@ export function drawSubmarine(c: Ctx, t: number, alarm: number) {
     c.lineWidth = 3;
     c.stroke();
   }
+}
+
+/** Submarine facing right, about 210px long. `alarm` goes from 0 to 1. */
+export function drawSubmarine(c: Ctx, t: number, alarm: number) {
+  c.save();
+  c.globalCompositeOperation = "lighter";
+  stamp(c, "beam", 430, 100, paintBeam);
+  c.restore();
+
+  // Propeller: a disc seen edge-on, so spinning blades just change height
+  c.fillStyle = "#d6a645";
+  for (let i = 0; i < 3; i++) {
+    const h = Math.sin(t * 16 + (i * TAU) / 3) * 22;
+    c.beginPath();
+    c.ellipse(-109, h / 2, 3.5, Math.abs(h / 2) + 1, 0, 0, TAU);
+    c.fill();
+  }
+  c.fillStyle = "#64748b";
+  c.fillRect(-112, -4, 14, 8);
+
+  stamp(c, "submarine", 115, 70, paintSubmarineBody);
 
   glow(c, 101, 8, 26, "200,245,255", 0.9);
   // Beacon: calm cyan, flashing red on alarm
@@ -125,7 +161,10 @@ export function drawSubmarine(c: Ctx, t: number, alarm: number) {
   glow(c, 6, -50, 18 + alarm * 40, alarm > 0 ? "255,60,60" : "120,230,255", blink);
 }
 
-export function drawMine(c: Ctx, r: number, t: number, heat: number) {
+const MINE = 24;
+
+function paintMineBody(c: Ctx) {
+  const r = MINE;
   c.fillStyle = "#5b6b80";
   for (let i = 0; i < 10; i++) {
     c.save();
@@ -149,6 +188,13 @@ export function drawMine(c: Ctx, r: number, t: number, heat: number) {
   c.beginPath();
   c.ellipse(0, 0, r, r * 0.26, 0, 0, TAU);
   c.stroke();
+}
+
+export function drawMine(c: Ctx, r: number, t: number, heat: number) {
+  c.save();
+  c.scale(r / MINE, r / MINE);
+  stamp(c, "mine", 40, 40, paintMineBody);
+  c.restore();
 
   const blink = Math.max(heat, Math.max(0, Math.sin(t * 2.6)) ** 8);
   glow(c, 0, 0, r * (1.4 + heat * 2), "255,60,50", 0.35 + blink * 0.65);
@@ -158,12 +204,15 @@ export function drawMine(c: Ctx, r: number, t: number, heat: number) {
   c.fill();
 }
 
-/** A boulder resting on y = 0. `shape` holds radius multipliers from left to right. */
-export function drawRock(c: Ctx, size: number, shape: number[], lit: number) {
-  const points = shape.map((m, i) => {
+const rockPoints = (size: number, shape: number[]) =>
+  shape.map((m, i) => {
     const a = Math.PI + (i / (shape.length - 1)) * Math.PI;
     return [Math.cos(a) * size * m * 1.35, Math.sin(a) * size * m] as const;
   });
+
+/** A boulder resting on y = 0. `shape` holds radius multipliers from left to right. */
+export function drawRock(c: Ctx, size: number, shape: number[]) {
+  const points = rockPoints(size, shape);
   const g = c.createLinearGradient(-size, -size, size * 0.6, size * 0.3);
   g.addColorStop(0, "#7c94a6");
   g.addColorStop(0.45, "#3d5266");
@@ -187,13 +236,15 @@ export function drawRock(c: Ctx, size: number, shape: number[], lit: number) {
     c.lineTo(cx, cy);
     c.fill();
   });
-  if (lit > 0) {
-    c.strokeStyle = `rgba(110,255,200,${lit})`;
-    c.lineWidth = 2;
-    c.beginPath();
-    points.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
-    c.stroke();
-  }
+}
+
+/** Lights up the edge of a rock the sonar just swept over. */
+export function drawRockOutline(c: Ctx, size: number, shape: number[], lit: number) {
+  c.strokeStyle = `rgba(110,255,200,${lit})`;
+  c.lineWidth = 2;
+  c.beginPath();
+  rockPoints(size, shape).forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+  c.stroke();
 }
 
 export function drawFish(c: Ctx, size: number, t: number, color: string) {
@@ -209,6 +260,8 @@ export function drawFish(c: Ctx, size: number, t: number, color: string) {
   c.fill();
 }
 
+const BELL = 28;
+
 export function drawJellyfish(c: Ctx, r: number, t: number, rgb: string) {
   const pulse = Math.sin(t * 1.8);
   const w = r * (1 + pulse * 0.12);
@@ -216,23 +269,28 @@ export function drawJellyfish(c: Ctx, r: number, t: number, rgb: string) {
   glow(c, 0, 0, r * 3.2, rgb, 0.3);
   c.strokeStyle = `rgba(${rgb},0.45)`;
   c.lineWidth = 1.6;
+  c.beginPath();
   for (let i = -3; i <= 3; i++) {
-    c.beginPath();
     c.moveTo((i / 3.5) * w, 0);
     for (let s = 1; s <= 7; s++) {
       c.lineTo((i / 3.5) * w * 0.9 + Math.sin(t * 2 + s * 0.7 + i) * s * 1.5, s * r * 0.42);
     }
-    c.stroke();
   }
-  const g = c.createRadialGradient(0, -h * 0.5, 0, 0, 0, w * 1.1);
-  g.addColorStop(0, "rgba(255,255,255,0.75)");
-  g.addColorStop(0.4, `rgba(${rgb},0.55)`);
-  g.addColorStop(1, `rgba(${rgb},0.12)`);
-  c.fillStyle = g;
-  c.beginPath();
-  c.ellipse(0, 0, w, h, 0, Math.PI, TAU);
-  c.quadraticCurveTo(0, h * 0.35, -w, 0);
-  c.fill();
+  c.stroke();
+  c.save();
+  c.scale(w / BELL, h / BELL);
+  stamp(c, `bell ${rgb}`, BELL, BELL, (b) => {
+    const g = b.createRadialGradient(0, -BELL * 0.5, 0, 0, 0, BELL * 1.1);
+    g.addColorStop(0, "rgba(255,255,255,0.75)");
+    g.addColorStop(0.4, `rgba(${rgb},0.55)`);
+    g.addColorStop(1, `rgba(${rgb},0.12)`);
+    b.fillStyle = g;
+    b.beginPath();
+    b.arc(0, 0, BELL, Math.PI, TAU);
+    b.quadraticCurveTo(0, BELL * 0.35, -BELL, 0);
+    b.fill();
+  });
+  c.restore();
 }
 
 /** A swaying blade of kelp growing up from y = 0. */
@@ -250,13 +308,16 @@ export function drawKelp(c: Ctx, height: number, t: number, phase: number, color
   c.beginPath();
   pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
   c.stroke();
+  c.beginPath();
   for (let i = 1; i <= steps; i++) {
     const [x, y] = pts[i];
     const side = i % 2 ? 1 : -1;
-    c.beginPath();
-    c.ellipse(x + side * 7, y - 3, 10, 3.6, side * -0.7, 0, TAU);
-    c.fill();
+    const tilt = side * -0.7;
+    const cx = x + side * 7;
+    c.moveTo(cx + Math.cos(tilt) * 10, y - 3 + Math.sin(tilt) * 10);
+    c.ellipse(cx, y - 3, 10, 3.6, tilt, 0, TAU);
   }
+  c.fill();
 }
 
 /** Corner brackets and a label around something the sonar just found. */

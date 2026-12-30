@@ -1,14 +1,17 @@
 // The animated ocean behind the app: one full-screen canvas, one loop.
 
+import { createQualityMonitor, isShown } from "./quality";
 import type { SceneEvent } from "./sceneEvents";
 import {
-  TAU, clamp, drawFish, drawJellyfish, drawKelp, drawLock, drawMine, drawRock, drawSubmarine,
+  TAU, clamp, drawFish, drawJellyfish, drawKelp, drawLock, drawMine, drawRock, drawRockOutline,
+  drawSubmarine,
   glow, rand, type Ctx,
 } from "./sprites";
 
 const CYAN = "120,225,255";
 const RED = "255,90,80";
 const GREEN = "110,255,200";
+const SEABED = 170;
 
 type Mine = {
   u: number; chain: number; r: number; phase: number; lock: number;
@@ -30,8 +33,11 @@ export function startOcean(canvas: HTMLCanvasElement, still: boolean): Ocean {
   let W = 0;
   let H = 0;
   let t = rand(0, 100);
-  let water: CanvasGradient;
-  let sand: CanvasGradient;
+  const quality = createQualityMonitor();
+  // Scenery that never moves, redrawn only when the size or quality changes
+  const backdrop = document.createElement("canvas"); // water and distant hills
+  const seabed = document.createElement("canvas"); // rocks and sand, a strip along the bottom
+  let shaft: CanvasGradient;
 
   const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
   let shake = 0;
@@ -78,22 +84,56 @@ export function startOcean(canvas: HTMLCanvasElement, still: boolean): Ocean {
   const floorY = (x: number) => H - 52 - Math.sin(x * 0.006) * 12 - Math.sin(x * 0.017 + 2) * 5;
   const parallax = (depth: number) => pointer.sx * depth * 26;
 
+  function layer(target: HTMLCanvasElement, height: number, scale: number, paint: (l: Ctx) => void) {
+    target.width = W * scale;
+    target.height = height * scale;
+    const l = target.getContext("2d") as Ctx;
+    l.setTransform(scale, 0, 0, scale, 0, (height - H) * scale); // bottom-aligned with the screen
+    paint(l);
+  }
+
   function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const scale = Math.min(window.devicePixelRatio || 1, quality.current.resolution);
     W = window.innerWidth;
     H = window.innerHeight;
-    canvas.width = W * dpr;
-    canvas.height = H * dpr;
-    c.setTransform(dpr, 0, 0, dpr, 0, 0);
-    water = c.createLinearGradient(0, 0, 0, H);
-    water.addColorStop(0, "#12708c");
-    water.addColorStop(0.3, "#0d4a78");
-    water.addColorStop(0.7, "#092a57");
-    water.addColorStop(1, "#04122c");
-    sand = c.createLinearGradient(0, H - 75, 0, H);
-    sand.addColorStop(0, "#33586b");
-    sand.addColorStop(0.35, "#1b3850");
-    sand.addColorStop(1, "#081a30");
+    canvas.width = W * scale;
+    canvas.height = H * scale;
+    c.setTransform(scale, 0, 0, scale, 0, 0);
+    shaft = c.createLinearGradient(0, 0, 0, H * 0.8);
+    shaft.addColorStop(0, "rgba(170,235,255,1)");
+    shaft.addColorStop(1, "rgba(170,235,255,0)");
+
+    layer(backdrop, H, scale, (l) => {
+      const water = l.createLinearGradient(0, 0, 0, H);
+      water.addColorStop(0, "#12708c");
+      water.addColorStop(0.3, "#0d4a78");
+      water.addColorStop(0.7, "#092a57");
+      water.addColorStop(1, "#04122c");
+      l.fillStyle = water;
+      l.fillRect(0, 0, W, H);
+      hills(l, 10, 150, "rgba(12,62,104,0.55)");
+      hills(l, 22, 92, "rgba(7,42,78,0.8)");
+    });
+    layer(seabed, SEABED, scale, (l) => {
+      // Rocks go first so the sand buries their bases
+      for (const r of rocks) {
+        l.save();
+        l.translate(r.u * W, floorY(r.u * W) + 8);
+        drawRock(l, r.size, r.shape);
+        l.restore();
+      }
+      const sand = l.createLinearGradient(0, H - 75, 0, H);
+      sand.addColorStop(0, "#33586b");
+      sand.addColorStop(0.35, "#1b3850");
+      sand.addColorStop(1, "#081a30");
+      l.fillStyle = sand;
+      l.beginPath();
+      l.moveTo(-30, H + 30);
+      for (let x = -30; x <= W + 30; x += 18) l.lineTo(x, floorY(x));
+      l.lineTo(W + 30, H + 30);
+      l.fill();
+    });
+
     if (still) {
       sub.x = W * 0.16;
       update(0);
@@ -276,22 +316,21 @@ export function startOcean(canvas: HTMLCanvasElement, still: boolean): Ocean {
     particles = particles.filter((p) => p.life < p.max && p.y > -20).slice(-420);
   }
 
-  function hills(depth: number, height: number, color: string) {
-    const ox = parallax(depth);
-    c.fillStyle = color;
-    c.beginPath();
-    c.moveTo(0, H);
+  function hills(l: Ctx, offset: number, height: number, color: string) {
+    l.fillStyle = color;
+    l.beginPath();
+    l.moveTo(0, H);
     for (let x = 0; x <= W + 24; x += 24) {
-      const s = (x - ox) * 0.004 + depth * 40;
-      c.lineTo(x, H - height - Math.sin(s) * 34 - Math.sin(s * 2.7) * 17 - Math.abs(Math.sin(s * 5.3)) * 11);
+      const s = x * 0.004 + offset;
+      l.lineTo(x, H - height - Math.sin(s) * 34 - Math.sin(s * 2.7) * 17 - Math.abs(Math.sin(s * 5.3)) * 11);
     }
-    c.lineTo(W, H);
-    c.fill();
+    l.lineTo(W, H);
+    l.fill();
   }
 
   function draw() {
-    c.fillStyle = water;
-    c.fillRect(0, 0, W, H);
+    const { density } = quality.current;
+    c.drawImage(backdrop, 0, 0, W, H);
     c.save();
     if (shake > 0) {
       const s = shake * shake * 16;
@@ -305,10 +344,8 @@ export function startOcean(canvas: HTMLCanvasElement, still: boolean): Ocean {
       const x = ((i + 0.5) / 7) * W * 1.2 - W * 0.05 + Math.sin(t * 0.13 + i * 1.7) * 60 + parallax(0.4);
       const w = 34 + (i % 3) * 26;
       const a = 0.05 + 0.045 * Math.sin(t * 0.4 + i * 2.1);
-      const g = c.createLinearGradient(0, 0, 0, H * 0.8);
-      g.addColorStop(0, `rgba(170,235,255,${a * 1.7})`);
-      g.addColorStop(1, "rgba(170,235,255,0)");
-      c.fillStyle = g;
+      c.globalAlpha = Math.max(0, a * 1.7);
+      c.fillStyle = shaft;
       c.beginPath();
       c.moveTo(x, -20);
       c.lineTo(x + w, -20);
@@ -318,12 +355,10 @@ export function startOcean(canvas: HTMLCanvasElement, still: boolean): Ocean {
     }
     c.restore();
 
-    hills(0.25, 150, "rgba(12,62,104,0.55)");
-    hills(0.55, 92, "rgba(7,42,78,0.8)");
-
     for (const s of schools) {
       const depth = 0.5;
-      for (const f of s.fish) {
+      for (const [i, f] of s.fish.entries()) {
+        if (!isShown(i, density)) continue;
         c.save();
         c.globalAlpha = 0.75;
         c.translate(
@@ -336,7 +371,8 @@ export function startOcean(canvas: HTMLCanvasElement, still: boolean): Ocean {
       }
     }
 
-    for (const j of jellies) {
+    for (const [i, j] of jellies.entries()) {
+      if (!isShown(i, density)) continue;
       c.save();
       c.translate(j.u * W + Math.sin(t * 0.2 + j.phase) * 45 + parallax(0.7), j.v * H + Math.sin(t * 0.35 + j.phase) * 45);
       c.rotate(Math.sin(t * 0.3 + j.phase) * 0.2);
@@ -345,13 +381,14 @@ export function startOcean(canvas: HTMLCanvasElement, still: boolean): Ocean {
     }
 
     c.fillStyle = "#cfefff";
-    for (const p of snow) {
+    for (const [i, p] of snow.entries()) {
+      if (!isShown(i, density)) continue;
       c.globalAlpha = 0.1 + p.z * 0.25;
       c.fillRect(p.u * W + parallax(p.z), p.v * H, p.z * 2, p.z * 2);
     }
     c.globalAlpha = 1;
 
-    for (const k of kelp) if (!k.front) kelpAt(k);
+    kelp.forEach((k, i) => !k.front && isShown(i, density) && kelpAt(k));
 
     if (sub.alive) {
       const scale = W < 700 ? 0.6 : 0.95;
@@ -384,22 +421,7 @@ export function startOcean(canvas: HTMLCanvasElement, still: boolean): Ocean {
       c.restore();
     }
 
-    // Rocks go first so the sand buries their bases
-    for (const r of rocks) {
-      const x = r.u * W;
-      c.save();
-      c.translate(x, floorY(x) + 8);
-      drawRock(c, r.size, r.shape, r.lock);
-      c.restore();
-    }
-
-    // Seabed
-    c.fillStyle = sand;
-    c.beginPath();
-    c.moveTo(-30, H + 30);
-    for (let x = -30; x <= W + 30; x += 18) c.lineTo(x, floorY(x));
-    c.lineTo(W + 30, H + 30);
-    c.fill();
+    c.drawImage(seabed, 0, H - SEABED, W, SEABED);
     // Caustics rippling over the sand
     c.save();
     c.globalCompositeOperation = "lighter";
@@ -416,7 +438,15 @@ export function startOcean(canvas: HTMLCanvasElement, still: boolean): Ocean {
     }
     c.restore();
 
-    for (const k of kelp) if (k.front) kelpAt(k);
+    for (const r of rocks) {
+      if (r.lock <= 0) continue;
+      const x = r.u * W;
+      c.save();
+      c.translate(x, floorY(x) + 8);
+      drawRockOutline(c, r.size, r.shape, r.lock);
+      c.restore();
+    }
+    kelp.forEach((k, i) => k.front && isShown(i, density) && kelpAt(k));
 
     for (const p of particles) {
       const left = 1 - p.life / p.max;
@@ -491,10 +521,13 @@ export function startOcean(canvas: HTMLCanvasElement, still: boolean): Ocean {
   let frame = 0;
   let last = performance.now();
   const loop = (now: number) => {
-    update(Math.min(0.05, (now - last) / 1000));
-    last = now;
-    draw();
     frame = requestAnimationFrame(loop);
+    const gap = now - last;
+    if (gap < quality.current.frameGap) return;
+    last = now;
+    if (quality.frame(gap)) resize();
+    update(Math.min(0.05, gap / 1000));
+    draw();
   };
 
   window.addEventListener("resize", resize);

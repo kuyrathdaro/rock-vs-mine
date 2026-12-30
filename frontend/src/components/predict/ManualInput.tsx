@@ -1,15 +1,21 @@
-import React, { useState } from "react";
+import React, { useEffect, useEffectEvent, useState } from "react";
 import { Alert, Box, Button, TextField } from "@mui/material";
 import { useHistoryDb } from "../../hooks/useHistoryDb";
 import { usePredictSonar } from "../../hooks/usePredictSonarData";
 import { BANDS, formatSignal, parseSignal } from "../../lib/signal";
 import { emitScene } from "../../scene/sceneEvents";
 import { fetchSample } from "../../services/sonarApi";
+import type { Sample } from "../../types";
 import { panelSx } from "../../theme";
 import PredictResult from "./PredictResult";
 import SignalEditor from "./SignalEditor";
 
-const ManualInput: React.FC = () => {
+type Props = {
+  /** Load and classify a sample of this kind straight away. */
+  sample?: "R" | "M";
+};
+
+const ManualInput: React.FC<Props> = ({ sample }) => {
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [actual, setActual] = useState<string>(); // true answer, known only for samples
@@ -30,30 +36,42 @@ const ManualInput: React.FC = () => {
     }
   };
 
-  const loadSample = async (label: "R" | "M") => {
-    try {
-      const sample = await fetchSample(label);
-      changeText(formatSignal(sample.features.split(",").map(Number)));
-      setActual(sample.actual);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load a sample.");
-    }
+  const applySample = ({ features, actual }: Sample) => {
+    const loaded = features.split(",").map(Number);
+    changeText(formatSignal(loaded));
+    setActual(actual);
+    return loaded;
   };
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    if (inputError) {
-      setError(inputError);
-      return;
-    }
+  const predict = async (input: number[]) => {
     try {
-      const result = await trigger(values);
-      await saveToHistory("manual", values.join(","), [result]);
+      const result = await trigger(input);
+      await saveToHistory("manual", input.join(","), [result]);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Prediction failed. Please try again.");
     }
   };
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(inputError);
+    if (!inputError) predict(values);
+  };
+
+  const runSample = useEffectEvent((loaded: Sample) => predict(applySample(loaded)));
+
+  useEffect(() => {
+    if (!sample) return;
+    let left = false; // the visitor may switch tabs before the sample arrives
+    fetchSample(sample)
+      .then((loaded) => {
+        if (!left) runSample(loaded);
+      })
+      .catch((e) => setError(e instanceof Error ? e.message : "Could not load a sample."));
+    return () => {
+      left = true;
+    };
+  }, [sample]);
 
   let hint = "Separate values with commas, spaces or new lines.";
   if (text.trim()) hint = inputError ?? `${BANDS} of ${BANDS} values`;
@@ -62,14 +80,8 @@ const ManualInput: React.FC = () => {
   return (
     <>
       <Box component="form" onSubmit={submit} data-panel sx={panelSx}>
-        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mb: 2 }}>
-          <Button size="small" variant="outlined" disabled={isMutating} onClick={() => loadSample("R")}>
-            Load a rock reading
-          </Button>
-          <Button size="small" variant="outlined" disabled={isMutating} onClick={() => loadSample("M")}>
-            Load a mine reading
-          </Button>
-          <Button size="small" color="inherit" disabled={isMutating || !text} onClick={() => changeText("")} sx={{ ml: "auto" }}>
+        <Box sx={{ display: "flex", justifyContent: "flex-end", mb: 1 }}>
+          <Button size="small" color="inherit" disabled={isMutating || !text} onClick={() => changeText("")}>
             Clear
           </Button>
         </Box>
