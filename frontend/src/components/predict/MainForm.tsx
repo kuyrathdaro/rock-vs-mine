@@ -21,7 +21,19 @@ const MainForm: React.FC = () => {
     return (
         <Box sx={{ width: "100%" }}>
             <Tabs value={tabIndex} onChange={handleTabChange} centered
-                sx={{ "& .MuiTab-root": { color: "#e0f2fe", fontSize: "1rem", "&.Mui-selected": { color: "#7dd3fc" } } }}>
+                sx={{
+                    "& .MuiTab-root": {
+                        color: "#e0f2fe",
+                        "&.Mui-selected": { color: "#7dd3fc" },
+                        // On phones the three tabs share the width equally, so none is cut off
+                        flex: { xs: "1 1 0", sm: "0 1 auto" },
+                        minWidth: { xs: 0, sm: 90 },
+                        px: { xs: 0.25, sm: 2 },
+                        letterSpacing: { xs: "normal", sm: "0.02857em" },
+                        fontSize: { xs: "0.875rem", sm: "1rem" },
+                        whiteSpace: "nowrap",
+                    },
+                }}>
                 <Tab label="How it works" />
                 <Tab label="Single reading" />
                 <Tab label="Upload CSV" />
