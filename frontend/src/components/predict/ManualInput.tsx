@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useEffectEvent, useState } from "react";
+import React, { useEffect, useEffectEvent, useState } from "react";
 import { Alert, Box, Button, TextField } from "@mui/material";
 import { useHistoryDb } from "../../hooks/useHistoryDb";
 import { usePredictSonar } from "../../hooks/usePredictSonarData";
@@ -22,11 +22,6 @@ const ManualInput: React.FC<Props> = ({ sample }) => {
   const { trigger, data, reset, isMutating } = usePredictSonar();
   const { saveToHistory } = useHistoryDb();
 
-  const showSampleError = useCallback(
-    (e: unknown) => setError(e instanceof Error ? e.message : "Could not load a sample."),
-    []
-  );
-
   const { values, error: inputError } = parseSignal(text);
   const outOfRange = values.some((v) => v < 0 || v > 1);
 
@@ -47,8 +42,6 @@ const ManualInput: React.FC<Props> = ({ sample }) => {
     setActual(actual);
     return loaded;
   };
-
-  const loadSample = (label: "R" | "M") => fetchSample(label).then(applySample).catch(showSampleError);
 
   const predict = async (input: number[]) => {
     try {
@@ -74,11 +67,11 @@ const ManualInput: React.FC<Props> = ({ sample }) => {
       .then((loaded) => {
         if (!left) runSample(loaded);
       })
-      .catch(showSampleError);
+      .catch((e) => setError(e instanceof Error ? e.message : "Could not load a sample."));
     return () => {
       left = true;
     };
-  }, [sample, showSampleError]);
+  }, [sample]);
 
   let hint = "Separate values with commas, spaces or new lines.";
   if (text.trim()) hint = inputError ?? `${BANDS} of ${BANDS} values`;
@@ -87,14 +80,8 @@ const ManualInput: React.FC<Props> = ({ sample }) => {
   return (
     <>
       <Box component="form" onSubmit={submit} data-panel sx={panelSx}>
-        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mb: 2 }}>
-          <Button size="small" variant="outlined" disabled={isMutating} onClick={() => loadSample("R")}>
-            Load a rock reading
-          </Button>
-          <Button size="small" variant="outlined" disabled={isMutating} onClick={() => loadSample("M")}>
-            Load a mine reading
-          </Button>
-          <Button size="small" color="inherit" disabled={isMutating || !text} onClick={() => changeText("")} sx={{ ml: "auto" }}>
+        <Box sx={{ display: "flex", justifyContent: "flex-end", mb: 1 }}>
+          <Button size="small" color="inherit" disabled={isMutating || !text} onClick={() => changeText("")}>
             Clear
           </Button>
         </Box>

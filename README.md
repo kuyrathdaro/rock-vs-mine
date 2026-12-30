@@ -10,7 +10,7 @@ A machine learning web application that predicts whether sonar signals indicate 
 
 ## ✨ Features
 
-- **Single reading** - Load a real sample, paste 60 values, or draw the echo on an interactive chart
+- **Single reading** - Try a real sample in one click, paste 60 values, or draw the echo on an interactive chart
 - **CSV upload** - Drag and drop a file to classify many readings; add labels to check accuracy
 - **Confidence** - Every prediction says how sure the model is
 - **Living ocean** - Animated submarine, sonar pings, mines, rocks, fish and jellyfish that react to each result (respects the system's "reduce motion" setting)

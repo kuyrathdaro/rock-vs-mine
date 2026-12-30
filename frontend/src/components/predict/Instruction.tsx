@@ -23,7 +23,7 @@ const Instruction: React.FC<Props> = ({ onTrySample }) => (
     </Box>
     <Typography component="h3" sx={{ mt: 2, fontWeight: "bold" }}>Single reading</Typography>
     <ul className="list-disc pl-5">
-      <li>Load a real rock or mine reading, paste your own 60 values, or draw an echo on the chart.</li>
+      <li>Paste your own 60 values, draw an echo on the chart, or change the numbers of a sample.</li>
       <li>Click <b>Predict</b> and watch the submarine.</li>
     </ul>
     <Typography component="h3" sx={{ mt: 2, fontWeight: "bold" }}>Upload CSV</Typography>

@@ -45,6 +45,7 @@ it.each([
   expect(screen.getByText(/✓ Correct/)).toBeTruthy();
   const calls = fetchMock.mock.calls;
   expect(calls.map(([url]) => url)).toEqual([`/api/sample?label=${label}`, "/api/predict"]);
+  expect(screen.queryByRole("button", { name: /^Load a/ })).toBeNull();
   expect(JSON.parse(calls[1][1].body).data).toHaveLength(60);
 });
 
