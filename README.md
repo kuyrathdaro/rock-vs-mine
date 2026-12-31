@@ -8,6 +8,8 @@ A machine learning web application that predicts whether sonar signals indicate 
 ![Vite](https://img.shields.io/badge/Vite-8-646cff)
 ![License](https://img.shields.io/badge/License-GPL--3.0-blue)
 
+![A sample mine is tested: the app predicts a mine, which breaks loose, chases the submarine and explodes](docs/demo.gif)
+
 ## ✨ Features
 
 - **Single reading** - Try a real sample in one click, paste 60 values, or draw the echo on an interactive chart
